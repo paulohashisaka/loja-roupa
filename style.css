@@ -108,7 +108,7 @@ main {
     overflow-x: clip;
 }
 
-body.menu-open {
+body.no-scroll {
     overflow: hidden;
 }
 
@@ -922,7 +922,6 @@ summary:focus-visible,
     padding: clamp(1.75rem, 1.5rem + 1vw, 2.5rem);
     background: var(--color-surface);
     border-radius: var(--radius-lg);
-    transition: var(--transition);
 }
 
 .depoimento__rating {
@@ -1340,35 +1339,27 @@ a.contato__value:hover {
     color: var(--white);
 }
 
-/* ==================== GALLERY MODAL ==================== */
+/* ==================== GALERIA AMPLIADA (<dialog>) ==================== */
 .gallery-modal {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: min(90vw, 1200px);
+    max-height: 90vh;
+    overflow: visible;
+}
+
+.gallery-modal[open] {
     animation: fadeIn 0.3s ease;
 }
 
-.gallery-modal[hidden] {
-    display: none;
-}
-
-.gallery-modal__overlay {
-    position: absolute;
-    inset: 0;
+.gallery-modal::backdrop {
     background: rgba(28, 25, 23, 0.92);
-    cursor: pointer;
-}
-
-.gallery-modal__content {
-    position: relative;
-    max-width: 90%;
-    max-height: 90%;
 }
 
 .gallery-modal__img {
+    display: block;
     max-width: 100%;
     max-height: 85vh;
     border-radius: var(--radius-lg);
@@ -1479,6 +1470,9 @@ a.contato__value:hover {
     .nav__menu.show-menu {
         visibility: visible;
         transform: none;
+        /* Ao abrir, fica visível na hora (senão o foco no botão fechar falha);
+           ao fechar, a visibilidade só some depois do deslize. */
+        transition: transform 0.45s var(--ease), visibility 0s;
     }
 
     .nav__list {

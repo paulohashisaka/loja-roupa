@@ -1,33 +1,52 @@
+/* ==========================================================================
+   Bella Moda - interações da página
+   - Menu mobile
+   - Header e botão "voltar ao topo" ao rolar
+   - Link ativo do menu conforme a seção visível
+   - Animações de entrada ao rolar
+   - Galeria com <dialog> nativo
+   - Contador das estatísticas do hero
+   O FAQ não precisa de JavaScript: usa <details name="faq"> nativo.
+   A rolagem suave dos links é feita pelo CSS (scroll-behavior).
+   ========================================================================== */
+
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ==================== NAVIGATION MENU ====================
+// Trava/destrava a rolagem da página (usado pelo menu e pela galeria)
+function lockScroll(locked) {
+    document.body.classList.toggle('no-scroll', locked);
+}
+
+// ==================== MENU MOBILE ====================
 const navMenu = document.getElementById('nav-menu');
 const navToggle = document.getElementById('nav-toggle');
 const navClose = document.getElementById('nav-close');
 const navBackdrop = document.getElementById('nav-backdrop');
-const navLinks = document.querySelectorAll('.nav__link, .nav__cta');
+// Conteúdo "atrás" do menu: fica inerte (sem foco/clique) enquanto o menu está aberto
+const pageBehindMenu = document.querySelectorAll('main, footer, .whatsapp-float, .scroll-top');
 
 function setMenu(open) {
     navMenu.classList.toggle('show-menu', open);
     navBackdrop.classList.toggle('show', open);
-    document.body.classList.toggle('menu-open', open);
     navToggle.setAttribute('aria-expanded', String(open));
-    if (open) {
-        navClose.focus();
-    }
+    pageBehindMenu.forEach(el => { el.inert = open; });
+    lockScroll(open);
 }
 
-navToggle.addEventListener('click', () => setMenu(true));
+navToggle.addEventListener('click', () => {
+    setMenu(true);
+    navClose.focus();
+});
+
 navClose.addEventListener('click', () => {
     setMenu(false);
     navToggle.focus();
 });
-navBackdrop.addEventListener('click', () => setMenu(false));
-navLinks.forEach(link => link.addEventListener('click', () => setMenu(false)));
 
-// Se a tela crescer com o menu aberto (ex.: girar o tablet), fecha o menu
-window.matchMedia('(min-width: 961px)').addEventListener('change', (e) => {
-    if (e.matches) setMenu(false);
+navBackdrop.addEventListener('click', () => setMenu(false));
+
+navMenu.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => setMenu(false));
 });
 
 document.addEventListener('keydown', (e) => {
@@ -37,39 +56,30 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// ==================== SCROLL: ACTIVE LINK, HEADER, SCROLL-TOP ====================
-// Um único listener, limitado a um frame por vez com requestAnimationFrame.
+// Se a tela crescer com o menu aberto (ex.: girar o tablet), fecha o menu
+window.matchMedia('(min-width: 961px)').addEventListener('change', (e) => {
+    if (e.matches) setMenu(false);
+});
+
+// ==================== HEADER E "VOLTAR AO TOPO" ====================
+// Um único listener de scroll, no máximo uma execução por frame.
 const header = document.getElementById('header');
 const scrollTopBtn = document.getElementById('scroll-top');
-const sections = [...document.querySelectorAll('section[id]')]
-    .map(section => ({
-        section,
-        link: document.querySelector(`.nav__link[href="#${section.id}"]`)
-    }))
-    .filter(item => item.link);
 
 function onScroll() {
     const y = window.scrollY;
-
     header.classList.toggle('header--scrolled', y >= 50);
     scrollTopBtn.classList.toggle('show', y >= 400);
-
-    sections.forEach(({ section, link }) => {
-        const top = section.offsetTop - 100;
-        const isActive = y > top && y <= top + section.offsetHeight;
-        link.classList.toggle('active-link', isActive);
-    });
 }
 
 let ticking = false;
 window.addEventListener('scroll', () => {
-    if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(() => {
-            onScroll();
-            ticking = false;
-        });
-    }
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+        onScroll();
+        ticking = false;
+    });
 }, { passive: true });
 onScroll();
 
@@ -77,160 +87,117 @@ scrollTopBtn.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
 });
 
-// A rolagem suave dos links âncora é feita pelo CSS (scroll-behavior + scroll-padding-top).
+// ==================== LINK ATIVO DO MENU ====================
+// Marca o link da seção que está passando pelo meio da tela.
+const navLinks = document.querySelectorAll('.nav__link');
 
-// ==================== FAQ ====================
-// O FAQ usa <details name="faq"> nativo: abrir, fechar, teclado e leitor de tela
-// funcionam sem JavaScript, e o atributo name mantém só uma resposta aberta.
+const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const href = `#${entry.target.id}`;
+        navLinks.forEach(link => {
+            const isActive = link.getAttribute('href') === href;
+            link.classList.toggle('active-link', isActive);
+            if (isActive) {
+                link.setAttribute('aria-current', 'true');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    });
+}, { rootMargin: '-45% 0px -50% 0px' });
 
-// ==================== ANIMATION ON SCROLL ====================
+document.querySelectorAll('main section[id]').forEach(section => sectionObserver.observe(section));
+
+// ==================== ANIMAÇÕES AO ROLAR ====================
 const animatedElements = document.querySelectorAll('[data-aos]');
 
-if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+if (prefersReducedMotion) {
     animatedElements.forEach(el => el.classList.add('aos-animate'));
 } else {
     const aosObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('aos-animate');
-                observer.unobserve(entry.target);
-            }
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('aos-animate');
+            observer.unobserve(entry.target);
         });
     }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
     animatedElements.forEach(el => aosObserver.observe(el));
 }
 
-// ==================== GALLERY MODAL ====================
-// O modal é criado uma única vez e reaproveitado. Os estilos ficam no style.css.
-const modal = document.createElement('div');
-modal.className = 'gallery-modal';
-modal.hidden = true;
-modal.setAttribute('role', 'dialog');
-modal.setAttribute('aria-modal', 'true');
-modal.setAttribute('aria-label', 'Imagem ampliada');
-modal.innerHTML = `
-    <div class="gallery-modal__overlay"></div>
-    <div class="gallery-modal__content">
-        <button type="button" class="gallery-modal__close" aria-label="Fechar imagem">
-            <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
-        </button>
-        <img class="gallery-modal__img" src="" alt="">
-    </div>
+// ==================== GALERIA ====================
+// <dialog> nativo: o navegador cuida do foco, da tecla Esc e de bloquear o resto da página.
+const galleryDialog = document.createElement('dialog');
+galleryDialog.className = 'gallery-modal';
+galleryDialog.setAttribute('aria-label', 'Imagem ampliada');
+galleryDialog.innerHTML = `
+    <button type="button" class="gallery-modal__close" aria-label="Fechar imagem">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+    <img class="gallery-modal__img" alt="">
 `;
-document.body.appendChild(modal);
+document.body.appendChild(galleryDialog);
 
-const modalImg = modal.querySelector('.gallery-modal__img');
-const modalClose = modal.querySelector('.gallery-modal__close');
-let lastFocused = null;
+const galleryImg = galleryDialog.querySelector('.gallery-modal__img');
 
-function openModal(img) {
-    lastFocused = document.activeElement;
+function openGallery(img) {
     // Usa uma versão maior da imagem do Unsplash para a visualização ampliada
-    modalImg.src = img.src.replace(/([?&])w=\d+/, '$1w=1600');
-    modalImg.alt = img.alt;
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-    modalClose.focus();
+    galleryImg.src = img.src.replace(/([?&])w=\d+/, '$1w=1600');
+    galleryImg.alt = img.alt;
+    galleryDialog.showModal();
+    lockScroll(true);
 }
 
-function closeModal() {
-    modal.hidden = true;
-    modalImg.src = '';
-    document.body.style.overflow = '';
-    if (lastFocused) lastFocused.focus();
-}
+galleryDialog.querySelector('.gallery-modal__close').addEventListener('click', () => galleryDialog.close());
 
-modal.querySelector('.gallery-modal__overlay').addEventListener('click', closeModal);
-modalClose.addEventListener('click', closeModal);
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.hidden) closeModal();
-    // Mantém o foco dentro do modal enquanto ele está aberto
-    if (e.key === 'Tab' && !modal.hidden) {
-        e.preventDefault();
-        modalClose.focus();
-    }
+// Clique fora da imagem (no fundo escuro) fecha
+galleryDialog.addEventListener('click', (e) => {
+    if (e.target === galleryDialog) galleryDialog.close();
+});
+
+// Dispara ao fechar por qualquer caminho: botão, fundo ou tecla Esc
+galleryDialog.addEventListener('close', () => {
+    galleryImg.removeAttribute('src');
+    lockScroll(false);
 });
 
 document.querySelectorAll('.galeria__item').forEach(item => {
     const img = item.querySelector('.galeria__img');
-    if (!img) return;
-
-    // Os itens já são <button>: teclado (Enter/Espaço) funciona nativamente
     item.setAttribute('aria-label', `Ampliar imagem: ${img.alt}`);
-    item.addEventListener('click', () => openModal(img));
+    item.addEventListener('click', () => openGallery(img));
 });
 
-// ==================== COUNTER ANIMATION ====================
-const statsObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target);
+// ==================== CONTADOR DAS ESTATÍSTICAS ====================
+function animateCounter(element) {
+    const text = element.textContent.trim();          // ex.: "5000+", "100%"
+    const target = parseInt(text, 10);
+    const suffix = text.replace(/^\d+/, '');          // ex.: "+", "%"
+    if (!target) return;
 
-        const statNumber = entry.target.querySelector('.hero__stat-number');
-        const text = statNumber.textContent;
-        const target = parseInt(text.replace(/\D/g, ''), 10);
-        if (!target || prefersReducedMotion) return;
+    const duration = 1800;
+    const start = performance.now();
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3); // desacelera no final
 
-        const suffix = text.replace(/[\d.,\s]/g, '');
-        const duration = 2000;
-        const start = performance.now();
-
-        const update = (now) => {
-            const progress = Math.min((now - start) / duration, 1);
-            statNumber.textContent = Math.ceil(target * progress) + suffix;
-            if (progress < 1) requestAnimationFrame(update);
-        };
-        requestAnimationFrame(update);
-    });
-}, { threshold: 0.5 });
-
-document.querySelectorAll('.hero__stat').forEach(stat => statsObserver.observe(stat));
-
-// ==================== CATEGORY CARD TILT EFFECT ====================
-// (será revisto na fase 4 do redesign)
-if (!prefersReducedMotion) {
-    document.querySelectorAll('.categoria__card').forEach(card => {
-        card.addEventListener('mouseenter', function () {
-            this.style.transition = 'transform 0.1s ease';
-        });
-
-        card.addEventListener('mousemove', function (e) {
-            const rect = this.getBoundingClientRect();
-            const rotateX = (e.clientY - rect.top - rect.height / 2) / 10;
-            const rotateY = (rect.width / 2 - (e.clientX - rect.left)) / 10;
-            this.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px)`;
-        });
-
-        card.addEventListener('mouseleave', function () {
-            this.style.transition = 'transform 0.3s ease';
-            this.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
-        });
-    });
+    const update = (now) => {
+        const progress = Math.min((now - start) / duration, 1);
+        element.textContent = Math.round(target * easeOutCubic(progress)) + suffix;
+        if (progress < 1) requestAnimationFrame(update);
+    };
+    requestAnimationFrame(update);
 }
 
-// ==================== TESTIMONIAL CARDS HOVER EFFECT ====================
-// (será revisto na fase 4 do redesign)
-const testimonialCards = document.querySelectorAll('.depoimento__card');
-
-testimonialCards.forEach(card => {
-    card.addEventListener('mouseenter', () => {
-        testimonialCards.forEach(other => {
-            if (other !== card) {
-                other.style.opacity = '0.7';
-                other.style.transform = 'scale(0.95)';
-            }
+if (!prefersReducedMotion) {
+    const statsObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            observer.unobserve(entry.target);
+            animateCounter(entry.target);
         });
-    });
+    }, { threshold: 0.5 });
 
-    card.addEventListener('mouseleave', () => {
-        testimonialCards.forEach(other => {
-            other.style.opacity = '1';
-            other.style.transform = 'scale(1)';
-        });
-    });
-});
+    document.querySelectorAll('.hero__stat-number').forEach(el => statsObserver.observe(el));
+}
 
-// ==================== FOOTER YEAR ====================
-const yearEl = document.getElementById('year');
-if (yearEl) yearEl.textContent = new Date().getFullYear();
+// ==================== ANO NO RODAPÉ ====================
+document.getElementById('year').textContent = new Date().getFullYear();
