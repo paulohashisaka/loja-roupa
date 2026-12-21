@@ -1,478 +1,249 @@
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // ==================== NAVIGATION MENU ====================
 const navMenu = document.getElementById('nav-menu');
 const navToggle = document.getElementById('nav-toggle');
 const navClose = document.getElementById('nav-close');
 const navLinks = document.querySelectorAll('.nav__link');
 
-// Show menu
-if (navToggle) {
-    navToggle.addEventListener('click', () => {
-        navMenu.classList.add('show-menu');
-    });
-}
-
-// Hide menu
-if (navClose) {
-    navClose.addEventListener('click', () => {
-        navMenu.classList.remove('show-menu');
-    });
-}
-
-// Close menu when clicking on nav links
-navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        navMenu.classList.remove('show-menu');
-    });
-});
-
-// ==================== ACTIVE LINK ON SCROLL ====================
-const sections = document.querySelectorAll('section[id]');
-
-function scrollActive() {
-    const scrollY = window.pageYOffset;
-
-    sections.forEach(current => {
-        const sectionHeight = current.offsetHeight;
-        const sectionTop = current.offsetTop - 100;
-        const sectionId = current.getAttribute('id');
-        const link = document.querySelector('.nav__link[href*=' + sectionId + ']');
-
-        if (link) {
-            if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
-                link.classList.add('active-link');
-            } else {
-                link.classList.remove('active-link');
-            }
-        }
-    });
-}
-
-window.addEventListener('scroll', scrollActive);
-
-// ==================== HEADER SHADOW ON SCROLL ====================
-function scrollHeader() {
-    const header = document.getElementById('header');
-    if (this.scrollY >= 50) {
-        header.style.boxShadow = '0 4px 16px rgba(42, 36, 32, 0.1)';
-    } else {
-        header.style.boxShadow = '0 2px 10px rgba(42, 36, 32, 0.06)';
+function setMenu(open) {
+    navMenu.classList.toggle('show-menu', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+        navClose.focus();
     }
 }
 
-window.addEventListener('scroll', scrollHeader);
+navToggle.addEventListener('click', () => setMenu(true));
+navClose.addEventListener('click', () => {
+    setMenu(false);
+    navToggle.focus();
+});
+navLinks.forEach(link => link.addEventListener('click', () => setMenu(false)));
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navMenu.classList.contains('show-menu')) {
+        setMenu(false);
+        navToggle.focus();
+    }
+});
+
+// ==================== SCROLL: ACTIVE LINK, HEADER, SCROLL-TOP ====================
+// Um único listener, limitado a um frame por vez com requestAnimationFrame.
+const header = document.getElementById('header');
+const scrollTopBtn = document.getElementById('scroll-top');
+const sections = [...document.querySelectorAll('section[id]')]
+    .map(section => ({
+        section,
+        link: document.querySelector(`.nav__link[href="#${section.id}"]`)
+    }))
+    .filter(item => item.link);
+
+function onScroll() {
+    const y = window.scrollY;
+
+    header.classList.toggle('header--scrolled', y >= 50);
+    scrollTopBtn.classList.toggle('show', y >= 400);
+
+    sections.forEach(({ section, link }) => {
+        const top = section.offsetTop - 100;
+        const isActive = y > top && y <= top + section.offsetHeight;
+        link.classList.toggle('active-link', isActive);
+    });
+}
+
+let ticking = false;
+window.addEventListener('scroll', () => {
+    if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(() => {
+            onScroll();
+            ticking = false;
+        });
+    }
+}, { passive: true });
+onScroll();
+
+scrollTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+});
+
+// A rolagem suave dos links âncora é feita pelo CSS (scroll-behavior + scroll-padding-top).
 
 // ==================== FAQ ACCORDION ====================
 const faqItems = document.querySelectorAll('.faq__item');
 
-faqItems.forEach(item => {
-    const question = item.querySelector('.faq__question');
-
-    question.addEventListener('click', () => {
-        // Close all other items
-        faqItems.forEach(otherItem => {
-            if (otherItem !== item) {
-                otherItem.classList.remove('active');
-            }
-        });
-
-        // Toggle current item
-        item.classList.toggle('active');
-    });
-});
-
-// ==================== SCROLL TO TOP BUTTON ====================
-const scrollTop = document.getElementById('scroll-top');
-
-function toggleScrollTop() {
-    if (this.scrollY >= 400) {
-        scrollTop.classList.add('show');
-    } else {
-        scrollTop.classList.remove('show');
-    }
+function setFaq(item, open) {
+    item.classList.toggle('active', open);
+    const toggle = item.querySelector('.faq__toggle');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Ocultar resposta' : 'Mostrar resposta');
 }
 
-window.addEventListener('scroll', toggleScrollTop);
-
-scrollTop.addEventListener('click', () => {
-    window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-    });
-});
-
-// ==================== SMOOTH SCROLL FOR ALL LINKS ====================
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-
-        if (target) {
-            const headerOffset = 70;
-            const elementPosition = target.getBoundingClientRect().top;
-            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-            window.scrollTo({
-                top: offsetPosition,
-                behavior: 'smooth'
-            });
-        }
+faqItems.forEach(item => {
+    item.querySelector('.faq__question').addEventListener('click', () => {
+        const willOpen = !item.classList.contains('active');
+        faqItems.forEach(other => setFaq(other, false));
+        setFaq(item, willOpen);
     });
 });
 
 // ==================== ANIMATION ON SCROLL ====================
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-};
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('aos-animate');
-        }
-    });
-}, observerOptions);
-
-// Observe all elements with data-aos attribute
 const animatedElements = document.querySelectorAll('[data-aos]');
-animatedElements.forEach(el => observer.observe(el));
+
+if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+    animatedElements.forEach(el => el.classList.add('aos-animate'));
+} else {
+    const aosObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('aos-animate');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+    animatedElements.forEach(el => aosObserver.observe(el));
+}
 
 // ==================== GALLERY MODAL ====================
-const galleryItems = document.querySelectorAll('.galeria__item');
+// O modal é criado uma única vez e reaproveitado. Os estilos ficam no style.css.
+const modal = document.createElement('div');
+modal.className = 'gallery-modal';
+modal.hidden = true;
+modal.setAttribute('role', 'dialog');
+modal.setAttribute('aria-modal', 'true');
+modal.setAttribute('aria-label', 'Imagem ampliada');
+modal.innerHTML = `
+    <div class="gallery-modal__overlay"></div>
+    <div class="gallery-modal__content">
+        <button type="button" class="gallery-modal__close" aria-label="Fechar imagem">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+        <img class="gallery-modal__img" src="" alt="">
+    </div>
+`;
+document.body.appendChild(modal);
 
-galleryItems.forEach(item => {
-    item.addEventListener('click', () => {
-        const img = item.querySelector('.galeria__img');
-        if (img) {
-            // Create modal
-            const modal = document.createElement('div');
-            modal.className = 'gallery-modal';
-            modal.innerHTML = `
-                <div class="gallery-modal__overlay"></div>
-                <div class="gallery-modal__content">
-                    <button class="gallery-modal__close">
-                        <i class="fas fa-times"></i>
-                    </button>
-                    <img src="${img.src}" alt="${img.alt}" class="gallery-modal__img">
-                </div>
-            `;
+const modalImg = modal.querySelector('.gallery-modal__img');
+const modalClose = modal.querySelector('.gallery-modal__close');
+let lastFocused = null;
 
-            document.body.appendChild(modal);
-            document.body.style.overflow = 'hidden';
+function openModal(img) {
+    lastFocused = document.activeElement;
+    // Usa uma versão maior da imagem do Unsplash para a visualização ampliada
+    modalImg.src = img.src.replace(/([?&])w=\d+/, '$1w=1600');
+    modalImg.alt = img.alt;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    modalClose.focus();
+}
 
-            // Add styles
-            const style = document.createElement('style');
-            style.textContent = `
-                .gallery-modal {
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    z-index: 1000;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    animation: fadeIn 0.3s ease;
-                }
+function closeModal() {
+    modal.hidden = true;
+    modalImg.src = '';
+    document.body.style.overflow = '';
+    if (lastFocused) lastFocused.focus();
+}
 
-                .gallery-modal__overlay {
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(0, 0, 0, 0.9);
-                    cursor: pointer;
-                }
+modal.querySelector('.gallery-modal__overlay').addEventListener('click', closeModal);
+modalClose.addEventListener('click', closeModal);
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    // Mantém o foco dentro do modal enquanto ele está aberto
+    if (e.key === 'Tab' && !modal.hidden) {
+        e.preventDefault();
+        modalClose.focus();
+    }
+});
 
-                .gallery-modal__content {
-                    position: relative;
-                    max-width: 90%;
-                    max-height: 90%;
-                    z-index: 1001;
-                }
+document.querySelectorAll('.galeria__item').forEach(item => {
+    const img = item.querySelector('.galeria__img');
+    if (!img) return;
 
-                .gallery-modal__img {
-                    max-width: 100%;
-                    max-height: 90vh;
-                    border-radius: 8px;
-                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-                }
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+    item.setAttribute('aria-label', `Ampliar imagem: ${img.alt}`);
 
-                .gallery-modal__close {
-                    position: absolute;
-                    top: -40px;
-                    right: 0;
-                    width: 40px;
-                    height: 40px;
-                    background: rgba(255, 255, 255, 0.1);
-                    border: 2px solid white;
-                    border-radius: 50%;
-                    color: white;
-                    font-size: 1.5rem;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                }
-
-                .gallery-modal__close:hover {
-                    background: #7d1f3a;
-                    transform: rotate(90deg);
-                }
-
-                @keyframes fadeIn {
-                    from {
-                        opacity: 0;
-                    }
-                    to {
-                        opacity: 1;
-                    }
-                }
-            `;
-            document.head.appendChild(style);
-
-            // Close modal handlers
-            const closeModal = () => {
-                modal.remove();
-                style.remove();
-                document.body.style.overflow = '';
-            };
-
-            modal.querySelector('.gallery-modal__overlay').addEventListener('click', closeModal);
-            modal.querySelector('.gallery-modal__close').addEventListener('click', closeModal);
-
-            // Close on ESC key
-            const escHandler = (e) => {
-                if (e.key === 'Escape') {
-                    closeModal();
-                    document.removeEventListener('keydown', escHandler);
-                }
-            };
-            document.addEventListener('keydown', escHandler);
+    item.addEventListener('click', () => openModal(img));
+    item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openModal(img);
         }
     });
 });
 
 // ==================== COUNTER ANIMATION ====================
-function animateCounter(element, target, duration = 2000) {
-    let start = 0;
-    const increment = target / (duration / 16);
-
-    const updateCounter = () => {
-        start += increment;
-        if (start < target) {
-            element.textContent = Math.ceil(start);
-            requestAnimationFrame(updateCounter);
-        } else {
-            element.textContent = target;
-        }
-    };
-
-    updateCounter();
-}
-
-// Animate stats when they come into view
-const statsObserver = new IntersectionObserver((entries) => {
+const statsObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            const statNumber = entry.target.querySelector('.hero__stat-number');
-            const text = statNumber.textContent;
-            const number = parseInt(text.replace(/\D/g, ''));
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
 
-            if (number && !entry.target.dataset.animated) {
-                entry.target.dataset.animated = 'true';
-                const suffix = text.includes('+') ? '+' : (text.includes('%') ? '%' : '');
+        const statNumber = entry.target.querySelector('.hero__stat-number');
+        const text = statNumber.textContent;
+        const target = parseInt(text.replace(/\D/g, ''), 10);
+        if (!target || prefersReducedMotion) return;
 
-                let counter = 0;
-                const duration = 2000;
-                const increment = number / (duration / 16);
+        const suffix = text.replace(/[\d.,\s]/g, '');
+        const duration = 2000;
+        const start = performance.now();
 
-                const updateCounter = () => {
-                    counter += increment;
-                    if (counter < number) {
-                        statNumber.textContent = Math.ceil(counter) + suffix;
-                        requestAnimationFrame(updateCounter);
-                    } else {
-                        statNumber.textContent = number + suffix;
-                    }
-                };
-
-                updateCounter();
-            }
-        }
+        const update = (now) => {
+            const progress = Math.min((now - start) / duration, 1);
+            statNumber.textContent = Math.ceil(target * progress) + suffix;
+            if (progress < 1) requestAnimationFrame(update);
+        };
+        requestAnimationFrame(update);
     });
 }, { threshold: 0.5 });
 
-document.querySelectorAll('.hero__stat').forEach(stat => {
-    statsObserver.observe(stat);
-});
-
-// ==================== LOADING ANIMATION ====================
-window.addEventListener('load', () => {
-    document.body.style.opacity = '0';
-    setTimeout(() => {
-        document.body.style.transition = 'opacity 0.5s ease';
-        document.body.style.opacity = '1';
-    }, 100);
-});
+document.querySelectorAll('.hero__stat').forEach(stat => statsObserver.observe(stat));
 
 // ==================== CATEGORY CARD TILT EFFECT ====================
-const categoryCards = document.querySelectorAll('.categoria__card');
+// (será revisto na fase 4 do redesign)
+if (!prefersReducedMotion) {
+    document.querySelectorAll('.categoria__card').forEach(card => {
+        card.addEventListener('mouseenter', function () {
+            this.style.transition = 'transform 0.1s ease';
+        });
 
-categoryCards.forEach(card => {
-    card.addEventListener('mouseenter', function() {
-        this.style.transition = 'transform 0.1s ease';
+        card.addEventListener('mousemove', function (e) {
+            const rect = this.getBoundingClientRect();
+            const rotateX = (e.clientY - rect.top - rect.height / 2) / 10;
+            const rotateY = (rect.width / 2 - (e.clientX - rect.left)) / 10;
+            this.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px)`;
+        });
+
+        card.addEventListener('mouseleave', function () {
+            this.style.transition = 'transform 0.3s ease';
+            this.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
+        });
     });
-
-    card.addEventListener('mousemove', function(e) {
-        const rect = this.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-
-        const rotateX = (y - centerY) / 10;
-        const rotateY = (centerX - x) / 10;
-
-        this.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px)`;
-    });
-
-    card.addEventListener('mouseleave', function() {
-        this.style.transition = 'transform 0.3s ease';
-        this.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
-    });
-});
+}
 
 // ==================== TESTIMONIAL CARDS HOVER EFFECT ====================
+// (será revisto na fase 4 do redesign)
 const testimonialCards = document.querySelectorAll('.depoimento__card');
 
 testimonialCards.forEach(card => {
-    card.addEventListener('mouseenter', function() {
-        testimonialCards.forEach(otherCard => {
-            if (otherCard !== card) {
-                otherCard.style.opacity = '0.7';
-                otherCard.style.transform = 'scale(0.95)';
+    card.addEventListener('mouseenter', () => {
+        testimonialCards.forEach(other => {
+            if (other !== card) {
+                other.style.opacity = '0.7';
+                other.style.transform = 'scale(0.95)';
             }
         });
     });
 
-    card.addEventListener('mouseleave', function() {
-        testimonialCards.forEach(otherCard => {
-            otherCard.style.opacity = '1';
-            otherCard.style.transform = 'scale(1)';
+    card.addEventListener('mouseleave', () => {
+        testimonialCards.forEach(other => {
+            other.style.opacity = '1';
+            other.style.transform = 'scale(1)';
         });
     });
 });
 
-// ==================== PARALLAX EFFECT ON HERO ====================
-window.addEventListener('scroll', () => {
-    const scrolled = window.pageYOffset;
-    const hero = document.querySelector('.hero');
-
-    if (hero && scrolled < window.innerHeight) {
-        hero.style.backgroundPositionY = scrolled * 0.5 + 'px';
-    }
-});
-
-// ==================== ADD HOVER SOUND EFFECT (OPTIONAL) ====================
-function addHoverEffect() {
-    const interactiveElements = document.querySelectorAll('.btn, .categoria__card, .diferencial__card, .nav__link');
-
-    interactiveElements.forEach(element => {
-        element.addEventListener('mouseenter', function() {
-            this.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-        });
-    });
-}
-
-addHoverEffect();
-
-// ==================== PREVENT ORPHAN WORDS IN TITLES ====================
-function preventOrphans() {
-    const titles = document.querySelectorAll('h1, h2, h3, .hero__title, .section__title');
-
-    titles.forEach(title => {
-        const words = title.innerHTML.split(' ');
-        if (words.length > 2) {
-            const lastTwoWords = words.slice(-2).join('&nbsp;');
-            const firstWords = words.slice(0, -2).join(' ');
-            title.innerHTML = firstWords + ' ' + lastTwoWords;
-        }
-    });
-}
-
-preventOrphans();
-
-// ==================== LAZY LOADING OPTIMIZATION ====================
-if ('IntersectionObserver' in window) {
-    const imageObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const img = entry.target;
-                img.style.opacity = '0';
-                img.style.transition = 'opacity 0.5s ease';
-
-                if (img.complete) {
-                    img.style.opacity = '1';
-                } else {
-                    img.addEventListener('load', () => {
-                        img.style.opacity = '1';
-                    });
-                }
-
-                observer.unobserve(img);
-            }
-        });
-    });
-
-    document.querySelectorAll('img').forEach(img => {
-        imageObserver.observe(img);
-    });
-}
-
-// ==================== CONSOLE MESSAGE ====================
-console.log('%c✨ Bella Moda - Boutique de Moda Feminina ✨', 'color: #7d1f3a; font-size: 20px; font-weight: bold;');
-console.log('%cSite desenvolvido com carinho e atenção aos detalhes.', 'color: #6b7280; font-size: 12px;');
-
-// ==================== ACCESSIBILITY IMPROVEMENTS ====================
-// Add keyboard navigation for FAQ
-faqItems.forEach((item, index) => {
-    const question = item.querySelector('.faq__question');
-    question.setAttribute('role', 'button');
-    question.setAttribute('aria-expanded', 'false');
-    question.setAttribute('tabindex', '0');
-
-    question.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            question.click();
-            question.setAttribute('aria-expanded', item.classList.contains('active'));
-        }
-    });
-});
-
-// Add aria labels to social links
-document.querySelectorAll('.footer__social-link, .contato__social-link').forEach(link => {
-    const icon = link.querySelector('i');
-    if (icon) {
-        const platform = icon.className.split('fa-')[1];
-        link.setAttribute('aria-label', `Visite nosso ${platform}`);
-    }
-});
-
-// ==================== PERFORMANCE MONITORING ====================
-if ('performance' in window) {
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            const perfData = performance.getEntriesByType('navigation')[0];
-            console.log('⚡ Performance:', {
-                'Tempo de carregamento': (perfData.loadEventEnd - perfData.fetchStart).toFixed(0) + 'ms',
-                'DOM pronto': (perfData.domContentLoadedEventEnd - perfData.fetchStart).toFixed(0) + 'ms'
-            });
-        }, 0);
-    });
-}
+// ==================== FOOTER YEAR ====================
+const yearEl = document.getElementById('year');
+if (yearEl) yearEl.textContent = new Date().getFullYear();
