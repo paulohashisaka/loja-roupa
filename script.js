@@ -4,10 +4,13 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 const navMenu = document.getElementById('nav-menu');
 const navToggle = document.getElementById('nav-toggle');
 const navClose = document.getElementById('nav-close');
-const navLinks = document.querySelectorAll('.nav__link');
+const navBackdrop = document.getElementById('nav-backdrop');
+const navLinks = document.querySelectorAll('.nav__link, .nav__cta');
 
 function setMenu(open) {
     navMenu.classList.toggle('show-menu', open);
+    navBackdrop.classList.toggle('show', open);
+    document.body.classList.toggle('menu-open', open);
     navToggle.setAttribute('aria-expanded', String(open));
     if (open) {
         navClose.focus();
@@ -19,7 +22,13 @@ navClose.addEventListener('click', () => {
     setMenu(false);
     navToggle.focus();
 });
+navBackdrop.addEventListener('click', () => setMenu(false));
 navLinks.forEach(link => link.addEventListener('click', () => setMenu(false)));
+
+// Se a tela crescer com o menu aberto (ex.: girar o tablet), fecha o menu
+window.matchMedia('(min-width: 961px)').addEventListener('change', (e) => {
+    if (e.matches) setMenu(false);
+});
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && navMenu.classList.contains('show-menu')) {
@@ -70,23 +79,9 @@ scrollTopBtn.addEventListener('click', () => {
 
 // A rolagem suave dos links âncora é feita pelo CSS (scroll-behavior + scroll-padding-top).
 
-// ==================== FAQ ACCORDION ====================
-const faqItems = document.querySelectorAll('.faq__item');
-
-function setFaq(item, open) {
-    item.classList.toggle('active', open);
-    const toggle = item.querySelector('.faq__toggle');
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Ocultar resposta' : 'Mostrar resposta');
-}
-
-faqItems.forEach(item => {
-    item.querySelector('.faq__question').addEventListener('click', () => {
-        const willOpen = !item.classList.contains('active');
-        faqItems.forEach(other => setFaq(other, false));
-        setFaq(item, willOpen);
-    });
-});
+// ==================== FAQ ====================
+// O FAQ usa <details name="faq"> nativo: abrir, fechar, teclado e leitor de tela
+// funcionam sem JavaScript, e o atributo name mantém só uma resposta aberta.
 
 // ==================== ANIMATION ON SCROLL ====================
 const animatedElements = document.querySelectorAll('[data-aos]');
@@ -118,7 +113,7 @@ modal.innerHTML = `
     <div class="gallery-modal__overlay"></div>
     <div class="gallery-modal__content">
         <button type="button" class="gallery-modal__close" aria-label="Fechar imagem">
-            <i class="fas fa-times" aria-hidden="true"></i>
+            <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
         </button>
         <img class="gallery-modal__img" src="" alt="">
     </div>
@@ -161,17 +156,9 @@ document.querySelectorAll('.galeria__item').forEach(item => {
     const img = item.querySelector('.galeria__img');
     if (!img) return;
 
-    item.setAttribute('role', 'button');
-    item.setAttribute('tabindex', '0');
+    // Os itens já são <button>: teclado (Enter/Espaço) funciona nativamente
     item.setAttribute('aria-label', `Ampliar imagem: ${img.alt}`);
-
     item.addEventListener('click', () => openModal(img));
-    item.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            openModal(img);
-        }
-    });
 });
 
 // ==================== COUNTER ANIMATION ====================
