@@ -12,11 +12,14 @@
     <meta property="og:locale" content="pt_BR">
     <meta property="og:title" content="Bella Moda - Boutique de Moda Feminina">
     <meta property="og:description" content="Peças exclusivas, qualidade premium e atendimento VIP. Visite a Bella Moda.">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1200&q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=1200&q=80">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+    <!-- Fontes carregadas sem bloquear a página: o texto aparece na hora com a fonte do sistema
+         e troca para Fraunces/Inter quando elas chegam (display=swap) -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&amp;family=Inter:wght@400..700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&amp;family=Inter:wght@400..700&amp;display=swap"></noscript>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -88,12 +91,12 @@
         <!-- ==================== HERO ==================== -->
         <section class="hero" id="inicio">
             <img class="hero__bg"
-                 src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1920&q=80&auto=format&fit=crop"
-                 srcset="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&q=80&auto=format&fit=crop 800w,
-                         https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1280&q=80&auto=format&fit=crop 1280w,
-                         https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1920&q=80&auto=format&fit=crop 1920w"
+                 src="https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=1920&q=80&auto=format&fit=crop"
+                 srcset="https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=800&q=80&auto=format&fit=crop 800w,
+                         https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=1280&q=80&auto=format&fit=crop 1280w,
+                         https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=1920&q=80&auto=format&fit=crop 1920w"
                  sizes="100vw"
-                 alt="Cliente da Bella Moda com sacolas de compras"
+                 alt="Mulher de cabelos longos e ondulados diante de uma parede rosa"
                  fetchpriority="high">
             <div class="hero__overlay"></div>
 

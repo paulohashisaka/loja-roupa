@@ -487,7 +487,7 @@ summary:focus-visible,
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 65% 30%;
+    object-position: 60% 30%;   /* modelo à direita, longe do texto */
     z-index: -2;
 }
 
@@ -1299,7 +1299,17 @@ a.contato__value:hover {
     color: var(--white);
     font-size: 1.75rem;
     box-shadow: 0 8px 24px rgba(29, 168, 81, 0.35);
+    /* Aparece só depois de rolar um pouco, para não cobrir os botões do hero */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
     transition: var(--transition);
+}
+
+.whatsapp-float.show {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
 }
 
 .whatsapp-float:hover {
@@ -1566,8 +1576,33 @@ a.contato__value:hover {
 }
 
 @media screen and (max-width: 768px) {
+    /* Hero no celular: foto em cima e texto embaixo (sem texto sobre o rosto) */
+    .hero {
+        display: block;
+        min-height: 0;
+        padding-top: 0;
+    }
+
+    .hero__bg {
+        position: relative;
+        height: 62vh;
+        height: 62svh;
+        object-position: 47% 20%;
+    }
+
     .hero__overlay {
-        background: linear-gradient(0deg, rgba(28, 25, 23, 0.92) 0%, rgba(28, 25, 23, 0.6) 50%, rgba(28, 25, 23, 0.25) 100%);
+        bottom: auto;
+        height: 62vh;
+        height: 62svh;
+        background: linear-gradient(180deg,
+            rgba(28, 25, 23, 0.45) 0%,
+            transparent 22%,
+            transparent 55%,
+            var(--color-dark) 100%);
+    }
+
+    .hero__container {
+        margin-top: -2.5rem;
     }
 
     .galeria__grid {
@@ -1585,11 +1620,6 @@ a.contato__value:hover {
 }
 
 @media screen and (max-width: 560px) {
-    /* Espaço para o botão flutuante do WhatsApp não cobrir as estatísticas */
-    .hero {
-        padding-bottom: calc(56px + 2.5rem);
-    }
-
     .hero__buttons .btn {
         flex: 1 1 auto;
     }

@@ -1,7 +1,7 @@
 /* ==========================================================================
    Bella Moda - interações da página
    - Menu mobile
-   - Header e botão "voltar ao topo" ao rolar
+   - Header e botões flutuantes (WhatsApp e "voltar ao topo") ao rolar
    - Link ativo do menu conforme a seção visível
    - Animações de entrada ao rolar
    - Galeria com <dialog> nativo
@@ -61,14 +61,16 @@ window.matchMedia('(min-width: 961px)').addEventListener('change', (e) => {
     if (e.matches) setMenu(false);
 });
 
-// ==================== HEADER E "VOLTAR AO TOPO" ====================
+// ==================== HEADER E BOTÕES FLUTUANTES ====================
 // Um único listener de scroll, no máximo uma execução por frame.
 const header = document.getElementById('header');
 const scrollTopBtn = document.getElementById('scroll-top');
+const whatsappFloat = document.querySelector('.whatsapp-float');
 
 function onScroll() {
     const y = window.scrollY;
     header.classList.toggle('header--scrolled', y >= 50);
+    whatsappFloat.classList.toggle('show', y >= 300);
     scrollTopBtn.classList.toggle('show', y >= 400);
 }
 
